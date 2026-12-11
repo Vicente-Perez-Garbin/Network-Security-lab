@@ -1,0 +1,16 @@
+#!/bin/sh
+# Stop the default relay in tls10-attacker so you can run your own code on
+# port 4433. Run `start-relay` to put the default relay back.
+set -eu
+
+PIDFILE=/tmp/default-relay.pid
+
+if [ -f "$PIDFILE" ] && kill "$(cat "$PIDFILE")" 2>/dev/null; then
+    rm -f "$PIDFILE"
+    sleep 1
+    echo "Default relay stopped. Port 4433 is free for your own code."
+    echo "Until something listens on port 4433, the client's connections will fail and it will keep retrying."
+else
+    rm -f "$PIDFILE"
+    echo "The default relay is not running."
+fi

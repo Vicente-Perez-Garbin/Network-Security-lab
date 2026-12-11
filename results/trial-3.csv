@@ -1,0 +1,7 @@
+measured_at_utc,2026-12-10T03:42:08.645475+00:00
+platform,Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.41
+openssl,OpenSSL 3.5.10 1 Dec 2026 (Library: OpenSSL 3.5.10 1 Dec 2026)
+
+group,handshakes,mean_microseconds,client_tls_bytes,server_tls_bytes,total_tls_bytes
+X25519,1000,2433.355,306.0,1365.0,1671.0
+X25519MLKEM768,1000,2926.327,1482.0,2453.0,3935.0

@@ -1,0 +1,31 @@
+#!/bin/sh
+# Start the default relay in tls10-attacker. Client connections that arrive on
+# port 4433 are passed, unchanged, to tls10-server:4433.
+# Run `stop-relay` to free port 4433 for your own code.
+set -eu
+
+PIDFILE=/tmp/default-relay.pid
+LOGFILE=/tmp/default-relay.log
+
+if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
+    echo "The default relay is already running (pid $(cat "$PIDFILE"))."
+    exit 0
+fi
+
+# Start socat from a subshell so it is not a child of this script. If it exits
+# right away (for example, because port 4433 is already taken), the container's
+# init process cleans it up and the check below notices.
+(
+    nohup socat TCP-LISTEN:4433,fork,reuseaddr TCP:tls10-server:4433 \
+        </dev/null >"$LOGFILE" 2>&1 &
+    echo $! >"$PIDFILE"
+)
+sleep 1
+
+if ! kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
+    rm -f "$PIDFILE"
+    echo "Could not start the default relay. Is something else already using port 4433?" >&2
+    echo "Details are in $LOGFILE." >&2
+    exit 1
+fi
+echo "Default relay running (pid $(cat "$PIDFILE")): port 4433 -> tls10-server:4433"

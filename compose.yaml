@@ -1,0 +1,65 @@
+services:
+  # Parts 0–3 and 5 run entirely offline in this container.
+  lab:
+    build: .
+    working_dir: /lab
+    volumes:
+      - .:/lab
+
+  # Part 4:
+  # An older OpenSSL 1.0.1 server, a client that keeps a session going, and an attacker workspace
+  # that sits between the client and the server as a man-in-the-middle (MITM).
+  # All three share an internal Docker network with no external access.
+
+  tls10-server:
+    build: ./tls10
+    image: cs357-tls10:latest
+    command: ["/usr/local/lib/tls10/server-entrypoint.sh"]
+    cap_add:
+      - NET_RAW
+    volumes:
+      - captures:/captures
+    networks:
+      - tls10net
+
+  # A client that repeatedly authenticates over TLS 1.0. It connects to tls10-attacker,
+  # which passes its traffic on to tls10-server.
+  tls10-client:
+    build: ./tls10
+    image: cs357-tls10:latest
+    command: ["/usr/local/lib/tls10/client-entrypoint.sh"]
+    environment:
+      TLS10_CONNECT: "tls10-attacker:4433"
+    depends_on:
+      - tls10-server
+      - tls10-attacker
+    networks:
+      - tls10net
+
+  # The attacker workspace. The client's connections arrive here on port 4433, and by default
+  # a relay passes them straight through to tls10-server (see tls10/README.md).
+  # Open a shell with `docker compose exec tls10-attacker sh`.
+  tls10-attacker:
+    build: ./tls10
+    image: cs357-tls10:latest
+    command: ["/usr/local/lib/tls10/attacker-entrypoint.sh"]
+    # Cleans up finished processes, such as a stopped relay.
+    init: true
+    working_dir: /lab
+    cap_add:
+      - NET_RAW
+    depends_on:
+      - tls10-server
+    volumes:
+      - .:/lab
+      - captures:/captures:ro
+    networks:
+      - tls10net
+
+networks:
+  tls10net:
+    driver: bridge
+    internal: true
+
+volumes:
+  captures:
